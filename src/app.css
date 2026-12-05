@@ -1,0 +1,188 @@
+/* Colour themes. Each sets the same handful of variables. */
+:root,
+[data-theme='paper'] {
+  --bg: #f6f3eb;
+  --fg: #2e2622;
+  --muted: #75685e;
+  --accent: #7a4520;
+  --accent-fg: #fff8ef;
+  --surface: #ece5d9;
+  --card: #fdfbf6;
+  --line: #ddd4c6;
+  --line-strong: #b9ab98;
+  --mark: rgb(232 180 90 / 0.38);
+  --mark-strong: #d29a45;
+  --speak: rgb(122 69 32 / 0.1);
+}
+[data-theme='light'] {
+  --bg: #ffffff;
+  --fg: #2b2522;
+  --muted: #6e655f;
+  --accent: #7a4520;
+  --accent-fg: #fff8ef;
+  --surface: #f1eeea;
+  --card: #faf8f6;
+  --line: #e4dfda;
+  --line-strong: #bdb3aa;
+  --mark: rgb(240 190 90 / 0.4);
+  --mark-strong: #d29a45;
+  --speak: rgb(122 69 32 / 0.08);
+}
+[data-theme='sepia'] {
+  --bg: #eee4cd;
+  --fg: #3b2c1e;
+  --muted: #6f5d47;
+  --accent: #7a4a1c;
+  --accent-fg: #fff6e8;
+  --surface: #e3d6b9;
+  --card: #f5ecd9;
+  --line: #d6c7a6;
+  --line-strong: #ae9b77;
+  --mark: rgb(214 150 60 / 0.35);
+  --mark-strong: #c08236;
+  --speak: rgb(122 74 28 / 0.12);
+}
+[data-theme='dark'] {
+  --bg: #251a17;
+  --fg: #ecd9c6;
+  --muted: #b39f8d;
+  --accent: #e2a66f;
+  --accent-fg: #2a1a10;
+  --surface: #34261f;
+  --card: #2d211c;
+  --line: #4a3830;
+  --line-strong: #6e574b;
+  --mark: rgb(226 166 111 / 0.3);
+  --mark-strong: #e2a66f;
+  --speak: rgb(226 166 111 / 0.14);
+}
+[data-theme='black'] {
+  --bg: #000000;
+  --fg: #e6ded6;
+  --muted: #a0968d;
+  --accent: #d99c63;
+  --accent-fg: #1a0f07;
+  --surface: #17130f;
+  --card: #0e0c0a;
+  --line: #2d2722;
+  --line-strong: #514740;
+  --mark: rgb(217 156 99 / 0.3);
+  --mark-strong: #d99c63;
+  --speak: rgb(217 156 99 / 0.14);
+}
+
+:root {
+  --serif: 'Literata Variable', Literata, Georgia, serif;
+  --sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --reader-family: var(--serif);
+  --reader-size: 19px;
+  --reader-line: 1.5;
+  --reader-width: 60ch;
+  --warm-tint: rgb(225 177 135 / var(--warm-strength, 0.4));
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 16px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+/* Warm night colours: a fixed layer that multiplies everything with amber. */
+html.warm-screen body::after {
+  content: '';
+  position: fixed;
+  inset: -64px 0 auto;
+  height: calc(100lvh + 128px);
+  z-index: 2147483647;
+  pointer-events: none;
+  background: var(--warm-tint);
+  mix-blend-mode: multiply;
+}
+
+/* ---- Book text ----------------------------------------------------------
+   Books arrive with their own styles stripped, so everything below decides
+   how they look. */
+.prose {
+  font-family: var(--reader-family);
+  font-size: var(--reader-size);
+  line-height: var(--reader-line);
+  hyphens: auto;
+  overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+}
+.prose p { margin: 0 0 1em; }
+.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 1.6em 0 0.6em;
+  text-wrap: balance;
+  break-after: avoid;
+}
+.prose > div:first-child > h1:first-child,
+.prose > div:first-child > h2:first-child,
+.prose > h1:first-child,
+.prose > h2:first-child { margin-top: 0.2em; }
+.prose h1 { font-size: 2.1em; font-weight: 500; letter-spacing: -0.02em; }
+.prose h2 { font-size: 1.6em; }
+.prose h3 { font-size: 1.3em; }
+.prose h4 { font-size: 1.1em; }
+.prose a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+.prose img { max-width: 100%; height: auto; border-radius: 4px; }
+.prose p > img:only-child, .prose div > img:only-child, .prose figure img { display: block; margin: 1em auto; }
+.prose figure { margin: 1.4em 0; text-align: center; }
+.prose figcaption { font-size: 0.85em; color: var(--muted); }
+.prose blockquote {
+  margin: 1.2em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--line-strong);
+}
+.prose ul, .prose ol { padding-left: 1.4em; margin: 0 0 1em; }
+.prose li { margin: 0.6em 0; padding-left: 0.3em; }
+.prose li::marker { color: var(--accent); }
+.prose hr { border: 0; text-align: center; margin: 2em 0; }
+.prose hr::after { content: '⁂'; color: var(--muted); }
+.prose pre, .prose code { font-size: 0.85em; white-space: pre-wrap; }
+.prose table { border-collapse: collapse; font-size: 0.9em; display: block; overflow-x: auto; }
+.prose td, .prose th { border: 1px solid var(--line); padding: 0.3em 0.6em; }
+.prose sup, .prose sub { line-height: 0; }
+.prose mark.hl { background: var(--mark); color: inherit; border-radius: 2px; cursor: pointer; }
+.prose .speaking {
+  background: var(--speak);
+  border-radius: 6px;
+  box-shadow: 0 0 0 0.35em var(--speak);
+}
+.prose .flash { animation: flash 1.8s ease-out; border-radius: 6px; }
+@keyframes flash {
+  0%, 30% { background: var(--mark); box-shadow: 0 0 0 0.35em var(--mark); }
+}
+
+@media print {
+  html.warm-screen body::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
