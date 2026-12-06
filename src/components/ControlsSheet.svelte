@@ -125,10 +125,6 @@
         ? 'Scroll down through each chapter, like a web page.'
         : 'Tap the right edge or swipe left to turn the page. Tap the middle to show or hide the controls.'}
     </p>
-    <label class="check">
-      Show page numbers in Tap mode
-      <input type="checkbox" bind:checked={settings.pageNumbers} />
-    </label>
   {:else if view === 'search'}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="search" type="search" placeholder="Search for a word or phrase" bind:value={query} autofocus />

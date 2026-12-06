@@ -121,8 +121,10 @@ export function parseEpub(bytes: Uint8Array, fileName: string, id: string): Impo
 
     const hasText = !!root.textContent!.trim()
     const images = root.querySelectorAll('img, image').length
-    // A cover page before the first real chapter: skip it, the reader shows the cover itself.
-    if (!entries.length && !drafts.length && !hasText && images <= 1 && cover) return
+    // A cover page before the first real chapter (untitled, or listed in the
+    // contents as "Cover"): skip it, the reader shows the cover itself.
+    const coverEntry = entries.every((e) => /^\s*cover/i.test(e.title))
+    if (coverEntry && !drafts.length && !hasText && images <= 1 && cover) return
     // The book's own printed table of contents: skip it, the reader has its own.
     if (item === navItem && !entries.length) return
 

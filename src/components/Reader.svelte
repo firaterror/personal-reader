@@ -503,6 +503,7 @@
     </article>
 
     <div class="pill" class:hidden={chromeHidden && !sheet}>
+      <a class="back" href="#/" aria-label="Back to your bookshelf"><Icon name="chevronLeft" size={26} /></a>
       <button aria-label="Reader controls" onclick={() => (sheet = 'controls')}><Icon name="menu" size={24} /></button>
       <button aria-label="Appearance" class="aa" onclick={() => (sheet = 'appearance')}>Aa</button>
     </div>
@@ -525,7 +526,7 @@
         <button class="where" onclick={() => (sheet = 'toc')}>
           <span class="t">{current.title}</span>
           <span class="s">
-            {#if paged && settings.pageNumbers}
+            {#if paged}
               Page {page + 1} of {pageCount} · {Math.round(bookPct * 100)}% of book
             {:else}
               {Math.round(chapterPct * 100)}% of chapter · ~{minutesLeft} min left
@@ -666,7 +667,7 @@
     transition: transform 0.25s ease, opacity 0.25s ease;
   }
   .pill.hidden { transform: translateY(-130%); opacity: 0; pointer-events: none; }
-  .pill button {
+  .pill button, .pill .back {
     width: 48px;
     height: 48px;
     display: grid;

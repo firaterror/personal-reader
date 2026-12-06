@@ -15,7 +15,6 @@ export interface Settings {
   warm: boolean
   warmLevel: number
   mode: 'scroll' | 'tap'
-  pageNumbers: boolean
   rate: number
   voice: string
 }
@@ -44,14 +43,14 @@ const DEFAULTS: Settings = {
   warm: false,
   warmLevel: 40,
   mode: 'scroll',
-  pageNumbers: false,
   rate: 1,
   voice: '',
 }
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const { pageNumbers: _, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}') // pageNumbers: retired option
+    return { ...DEFAULTS, ...saved }
   } catch {
     return { ...DEFAULTS }
   }

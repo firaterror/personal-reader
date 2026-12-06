@@ -5,7 +5,8 @@ import { defineConfig, type Plugin } from 'vite'
 /**
  * Writes dist/sw.js: the service worker template plus the list of files to
  * cache for offline use. Fonts are left out of the list (there are many
- * language subsets) and are cached the first time they're used instead.
+ * language subsets) and are cached the first time they're used instead. The
+ * featured book is left out too: it's copied into IndexedDB on first open.
  */
 function serviceWorker(): Plugin {
   return {
@@ -13,7 +14,7 @@ function serviceWorker(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const built = Object.keys(bundle).filter((f) => !/\.(woff2?|ttf|map)$/.test(f))
+      const built = Object.keys(bundle).filter((f) => !/\.(woff2?|ttf|map|epub|txt|md|markdown|html?)$/.test(f) || f === 'index.html')
       const publicFiles = ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']
       const precache = [...new Set(['./', 'index.html', ...built, ...publicFiles])]
       const source = readFileSync('sw/sw-template.js', 'utf8')

@@ -34,6 +34,8 @@ export interface BookMeta {
   fileName: string
   addedAt: number
   lastOpened: number
+  /** Set on the book that ships with the app: the URL it was loaded from. */
+  featured?: string
 }
 
 export interface BookContent {

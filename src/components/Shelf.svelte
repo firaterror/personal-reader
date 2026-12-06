@@ -1,8 +1,10 @@
 <script lang="ts">
-  // "Your bookshelf": every book on this device, newest activity first.
+  // "Your bookshelf": the featured book first, then every book on this device
+  // by most recent activity, then a book-sized tile for adding another.
   import { onDestroy, onMount } from 'svelte'
   import { download, exportLibrary, restoreLibrary } from '../lib/backup'
   import * as store from '../lib/db'
+  import { ensureFeatured } from '../lib/featured'
   import { ACCEPT, importBook } from '../lib/importer'
   import type { BookMeta, Progress } from '../lib/types'
   import Cover from './Cover.svelte'
@@ -32,7 +34,7 @@
       }
     }
     for (const [id, url] of Object.entries(covers)) if (!urls[id]) URL.revokeObjectURL(url)
-    books = list
+    books = [...list.filter((b) => b.featured), ...list.filter((b) => !b.featured)]
     covers = urls
     progress = Object.fromEntries(prog.map((p) => [p.bookId, p]))
     loaded = true
@@ -42,6 +44,13 @@
     document.title = 'Paperback'
     await refresh()
     persisted = (await navigator.storage?.persisted?.()) ?? null
+    try {
+      if (!books.some((b) => b.featured)) busy = 'Setting up your shelf…'
+      if (await ensureFeatured()) await refresh()
+    } catch (e) {
+      console.error('Featured book failed to load', e)
+    }
+    busy = ''
   })
   onDestroy(() => Object.values(covers).forEach((u) => URL.revokeObjectURL(u)))
 
@@ -144,29 +153,13 @@
 <main class="shelf">
   <header>
     <h1>Your bookshelf</h1>
-  </header>
-
-  <div class="toolbar">
-    <button class="add" onclick={() => fileInput.click()} disabled={!!busy}><Icon name="plus" size={20} /> Add a book</button>
     <button class="more" aria-label="Library options" onclick={() => (menu = true)}><Icon name="more" size={26} /></button>
-  </div>
+  </header>
   <input bind:this={fileInput} type="file" accept={ACCEPT} multiple hidden onchange={(e) => addFiles(e.currentTarget.files)} />
   <input bind:this={backupInput} type="file" accept=".zip,application/zip" hidden onchange={(e) => restore(e.currentTarget.files?.[0])} />
 
   {#if busy}<p class="status">{busy}</p>{/if}
 
-  {#if loaded && !books.length}
-    <section class="empty">
-      <h2>Your shelf is empty</h2>
-      <p>Add an <strong>EPUB</strong> file to start reading. EPUBs reflow to fit your screen, so they read best. Plain text, Markdown and HTML files work too.</p>
-      <p>Good places for free, legal EPUBs:</p>
-      <ul>
-        <li><a href="https://standardebooks.org/ebooks" target="_blank" rel="noopener">Standard Ebooks</a>: beautifully formatted classics</li>
-        <li><a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>: 70,000+ public-domain books</li>
-      </ul>
-      <p>Download one on your phone, then tap <strong>Add a book</strong> and choose it.</p>
-    </section>
-  {/if}
 
   <ul class="grid">
     {#each books as b (b.id)}
@@ -185,7 +178,24 @@
         {/if}
       </li>
     {/each}
+    {#if loaded}
+      <li>
+        <button class="add-tile" onclick={() => fileInput.click()} disabled={!!busy} aria-label="Add a book">
+          <span class="slot"><Icon name="plus" size={44} /></span>
+          <strong>{busy ? 'Working…' : 'Add a book'}</strong>
+          <span class="author">EPUB, text, Markdown</span>
+        </button>
+      </li>
+    {/if}
   </ul>
+
+  {#if loaded && !books.length && !busy}
+    <p class="hint">
+      Free, legal EPUBs: <a href="https://standardebooks.org/ebooks" target="_blank" rel="noopener">Standard Ebooks</a>
+      and <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>.
+      Download one on your phone, then tap <strong>Add a book</strong>.
+    </p>
+  {/if}
 </main>
 
 {#if message}
@@ -201,7 +211,9 @@
       <p class="actions-title">{b.title}</p>
       <a class="action" href="#/read/{b.id}"><Icon name="book" /> Open</a>
       <button class="action" onclick={() => downloadOriginal(b)}><Icon name="download" /> Save the original file</button>
-      <button class="action danger" onclick={() => remove(b)}><Icon name="trash" /> Remove from this device</button>
+      {#if !b.featured}
+        <button class="action danger" onclick={() => remove(b)}><Icon name="trash" /> Remove from this device</button>
+      {/if}
     {:else}
       <p class="actions-title">Library</p>
       <button class="action" onclick={backup} disabled={!books.length}><Icon name="download" /> Back up library (.zip)</button>
@@ -221,23 +233,18 @@
     margin: 0 auto;
     padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 48px);
   }
-  header { border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 8px 20px 22px; }
-  h1 { margin: 0; font: 500 2rem/1.2 var(--serif); letter-spacing: -0.02em; }
-  .toolbar { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 28px; }
-  .add {
-    display: inline-flex;
+  header {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 14px 22px;
-    border: 0;
-    border-radius: 16px;
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-size: 1.1rem;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    margin: 0 -20px 28px;
+    padding: 8px 12px 22px 20px;
   }
-  .add:disabled { opacity: 0.6; }
+  h1 { margin: 0; font: 500 2rem/1.2 var(--serif); letter-spacing: -0.02em; }
   .more { border: 0; background: none; padding: 8px; color: var(--fg); }
   .status { color: var(--muted); margin: -12px 0 20px; }
+  .more { margin-right: -4px; }
   .grid {
     list-style: none;
     margin: 0;
@@ -255,10 +262,34 @@
   .meta button { border: 0; background: none; color: var(--muted); padding: 6px; margin-right: -6px; }
   .track { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
   .fill { height: 100%; background: var(--accent); }
-  .empty { max-width: 34rem; line-height: 1.6; }
-  .empty h2 { font: 500 1.5rem var(--serif); margin: 0 0 8px; }
-  .empty a { color: var(--accent); }
-  .empty ul { padding-left: 1.2em; }
+  .add-tile {
+    width: 100%;
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+  }
+  .slot {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2 / 3;
+    border: 2px dashed var(--line-strong);
+    border-radius: 14px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    box-shadow: inset 0 2px 14px -6px rgb(0 0 0 / 0.25), 0 12px 32px -20px rgb(0 0 0 / 0.45);
+    transition: border-color 0.15s, color 0.15s, transform 0.15s;
+  }
+  .add-tile strong { margin-top: 10px; font: 600 1.15rem/1.25 var(--serif); }
+  .add-tile:hover .slot, .add-tile:focus-visible .slot { border-color: var(--accent); color: var(--accent); }
+  .add-tile:active .slot { transform: scale(0.98); }
+  .add-tile:disabled { opacity: 0.6; }
+  .hint { max-width: 34rem; margin-top: 36px; color: var(--muted); line-height: 1.6; }
+  .hint a { color: var(--accent); }
   .toast {
     position: fixed;
     left: 50%;

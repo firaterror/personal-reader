@@ -49,7 +49,9 @@ async function cacheFirst(req) {
   const hit = await caches.match(req, { ignoreSearch: true })
   if (hit) return hit
   const res = await fetch(req)
-  if (res.ok && new URL(req.url).pathname.includes('/assets/')) {
+  const path = new URL(req.url).pathname
+  // Book files (the featured book) are stored in IndexedDB; don't keep a second copy.
+  if (res.ok && path.includes('/assets/') && !/\.(epub|txt|md|markdown|html?)$/.test(path)) {
     const runtime = await caches.open(RUNTIME)
     runtime.put(req, res.clone())
   }

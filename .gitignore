@@ -25,3 +25,7 @@ dist-ssr
 
 # Local review screenshots
 screenshots/
+
+# Featured book (copyrighted: kept out of the repo until hosting is decided)
+featured/*
+!featured/README.md

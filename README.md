@@ -52,11 +52,16 @@ need HTTPS, so they only work once the app is hosted (see below).
 static host. Your books are never uploaded: they stay on the phone. So the app
 can be public even when the repository is private.
 
-* **GitHub Pages**: `.github/workflows/deploy.yml` builds and publishes on every
-  push to `main`. Enable it under *Settings › Pages › Source: GitHub Actions*.
-  Pages needs a public repository on the free plan (private needs GitHub Pro).
-* **Cloudflare Pages** (free, private repos fine): connect the repo, build
-  command `npm run build`, output directory `dist`.
+* **Vercel** (how this one is hosted): import the GitHub repo; it detects Vite
+  (build `npm run build`, output `dist`) and redeploys on every push to `main`.
+* **Cloudflare Pages / Netlify**: same settings, build `npm run build`, output `dist`.
+
+### Featured book
+
+Any one book file put in `featured/` ships with the app and appears first on
+every visitor's shelf. That folder is git-ignored apart from its README, so a
+book there is not uploaded or deployed unless you remove that rule. Only
+commit a book you have the right to share (public domain or your own).
 
 ## Tech
 

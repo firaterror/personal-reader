@@ -65,6 +65,10 @@ export async function saveBook(result: ImportResult, file: { name: string; blob:
   ])
 }
 
+export async function putBook(meta: BookMeta) {
+  await (await db()).put('books', meta)
+}
+
 export async function touchBook(id: string) {
   const d = await db()
   const book = await d.get('books', id)
