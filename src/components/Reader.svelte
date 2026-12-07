@@ -366,7 +366,15 @@
   }
 
   let resizeTimer = 0
+  // Phones resize the window whenever the address bar slides in or out (e.g.
+  // on a small scroll up). In Scroll mode only a width change re-wraps the
+  // text, so height-only resizes are ignored: re-laying out then would jump
+  // the page to re-align the current paragraph. Tap mode's pages depend on the
+  // height too, so it still re-lays out.
+  let lastWidth = innerWidth
   function onResize() {
+    if (!paged && innerWidth === lastWidth) return
+    lastWidth = innerWidth
     clearTimeout(resizeTimer)
     resizeTimer = window.setTimeout(relayout, 150)
   }
