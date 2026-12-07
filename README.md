@@ -19,15 +19,13 @@ lives in your phone's browser:
 * **Import** (`src/lib/importer/`): an EPUB is a zip of XHTML files. We read its
   package file for metadata and reading order, its table of contents for
   chapter titles, strip the book's own styles and scripts, and give every
-  paragraph a `data-b` id. Reading position, highlights, search and
-  read-aloud all point at those ids.
+  paragraph a `data-b` id. Reading position, highlights and
+  search all point at those ids.
 * **Storage** (`src/lib/db.ts`): IndexedDB keeps books, images, the original
   file (for backups), reading progress and highlights.
 * **Reader** (`src/components/Reader.svelte`): shows one chapter at a time.
   *Scroll* mode scrolls the page; *Tap* mode lays the chapter out in CSS
   columns, one screen wide, and turns pages by tap or swipe.
-* **Read-aloud** (`src/lib/tts.svelte.ts`): the phone's built-in voices,
-  paragraph by paragraph, continuing into the next chapter.
 * **Offline** (`sw/sw-template.js`): a service worker caches the app itself.
 * **Backup** (shelf ⋯ menu): one `.zip` with your original files, progress and
   highlights. Restore it on any device.

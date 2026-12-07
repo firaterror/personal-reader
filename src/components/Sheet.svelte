@@ -38,10 +38,6 @@
     background: var(--bg);
     display: flex;
     flex-direction: column;
-    animation: rise 0.22s ease-out;
-  }
-  @keyframes rise {
-    from { transform: translateY(16px); opacity: 0; }
   }
   header {
     display: flex;

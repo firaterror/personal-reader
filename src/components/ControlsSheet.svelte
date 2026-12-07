@@ -1,7 +1,6 @@
 <script lang="ts">
-  // "Reader controls": search, saved passages, listening and reading settings.
+  // "Reader controls": search, saved passages and reading settings.
   import { settings } from '../lib/settings.svelte'
-  import { speaker, ttsSupported } from '../lib/tts.svelte'
   import type { BookMeta, Chapter, Highlight } from '../lib/types'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
@@ -25,13 +24,12 @@
     onclose: () => void
   } = $props()
 
-  type View = 'main' | 'search' | 'saved' | 'listen'
+  type View = 'main' | 'search' | 'saved'
   let view = $state<View>('main')
   const titles: Record<View, string> = {
     main: 'Reader controls',
     search: 'Search this book',
     saved: 'Saved passages',
-    listen: 'Listening settings',
   }
 
   // ---- search -------------------------------------------------------------
@@ -69,24 +67,6 @@
     return out
   })
 
-  // ---- listening ----------------------------------------------------------
-  const lang = $derived(meta.language.split('-')[0].toLowerCase())
-  let allVoices = $state(false)
-  const voices = $derived(
-    speaker.voices
-      .filter((v) => allVoices || v.lang.toLowerCase().startsWith(lang))
-      .sort((a, b) => a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name)),
-  )
-  function preview() {
-    if (!ttsSupported) return
-    speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(chapters[0]?.title ? `This is how ${meta.title} will sound.` : 'This is how your books will sound.')
-    const v = speaker.voices.find((x) => x.voiceURI === settings.voice)
-    if (v) { u.voice = v; u.lang = v.lang } else u.lang = meta.language
-    u.rate = settings.rate
-    speechSynthesis.speak(u)
-  }
-
   const fmtDate = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 </script>
 
@@ -107,9 +87,6 @@
       Saved passages {#if highlights.length}<span class="count">{highlights.length}</span>{/if}
       <Icon name="chevronRight" />
     </button>
-
-    <h3>Listen</h3>
-    <button class="row" onclick={() => (view = 'listen')}>Listening settings <Icon name="chevronRight" /></button>
 
     <hr />
     <h3>Reading</h3>
@@ -156,33 +133,6 @@
         </li>
       {/each}
     </ul>
-  {:else if view === 'listen'}
-    {#if !ttsSupported}
-      <p class="empty">This browser can’t read aloud.</p>
-    {:else}
-      <label class="field">
-        <span>Speed <em>{settings.rate.toFixed(2).replace(/\.?0+$/, '')}×</em></span>
-        <input type="range" min="0.5" max="2" step="0.05" bind:value={settings.rate} onchange={() => speaker.restart()} />
-      </label>
-      <label class="field">
-        <span>Voice</span>
-        <select bind:value={settings.voice} onchange={() => speaker.restart()}>
-          <option value="">Default voice</option>
-          {#each voices as v}
-            <option value={v.voiceURI}>{v.name} ({v.lang})</option>
-          {/each}
-        </select>
-      </label>
-      <label class="check">
-        Show voices for all languages
-        <input type="checkbox" bind:checked={allVoices} />
-      </label>
-      <button class="preview" onclick={preview}><Icon name="play" size={14} /> Try this voice</button>
-      <p class="hint">
-        Voices come from your phone. On Android you can install better ones in Settings › Text-to-speech.
-        The screen stays on while listening, since most phones stop speech when the screen locks.
-      </p>
-    {/if}
   {/if}
 </Sheet>
 
@@ -244,14 +194,6 @@
   }
   .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .hint { color: var(--muted); margin: 10px 6px; line-height: 1.5; }
-  .check {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 6px;
-    font-size: 1.05rem;
-  }
-  .check input { width: 22px; height: 22px; accent-color: var(--accent); }
   .search {
     width: 100%;
     box-sizing: border-box;
@@ -289,26 +231,4 @@
   .saved { display: flex; align-items: center; }
   .saved .remove { width: auto; padding: 12px; color: var(--muted); }
   .empty { color: var(--muted); line-height: 1.6; margin: 24px 6px; }
-  .field { display: grid; gap: 10px; padding: 14px 6px; font-size: 1.05rem; }
-  .field span { display: flex; justify-content: space-between; }
-  .field em { font-style: normal; color: var(--muted); }
-  select {
-    padding: 12px;
-    border-radius: 12px;
-    border: 1.5px solid var(--line);
-    background: var(--card);
-    color: inherit;
-    font-size: 1rem;
-  }
-  .preview {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 8px 6px;
-    padding: 10px 20px;
-    border-radius: 999px;
-    border: 1.5px solid var(--accent);
-    color: var(--accent);
-    background: none;
-  }
 </style>

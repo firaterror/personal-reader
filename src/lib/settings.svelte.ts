@@ -15,8 +15,6 @@ export interface Settings {
   warm: boolean
   warmLevel: number
   mode: 'scroll' | 'tap'
-  rate: number
-  voice: string
 }
 
 export const THEMES: { id: Theme; label: string; bg: string; fg: string }[] = [
@@ -43,13 +41,12 @@ const DEFAULTS: Settings = {
   warm: false,
   warmLevel: 40,
   mode: 'scroll',
-  rate: 1,
-  voice: '',
 }
 
 function load(): Settings {
   try {
-    const { pageNumbers: _, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}') // pageNumbers: retired option
+    // Options that no longer exist: page numbers (always on now), read-aloud speed and voice.
+    const { pageNumbers: _p, rate: _r, voice: _v, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     return { ...DEFAULTS, ...saved }
   } catch {
     return { ...DEFAULTS }

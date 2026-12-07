@@ -152,7 +152,7 @@
 
 <main class="shelf">
   <header>
-    <h1>Your bookshelf</h1>
+    <h1>Bookshelf</h1>
     <button class="more" aria-label="Library options" onclick={() => (menu = true)}><Icon name="more" size={26} /></button>
   </header>
   <input bind:this={fileInput} type="file" accept={ACCEPT} multiple hidden onchange={(e) => addFiles(e.currentTarget.files)} />
@@ -196,6 +196,8 @@
       Download one on your phone, then tap <strong>Add a book</strong>.
     </p>
   {/if}
+
+  <footer class="credit"><a href="https://firat.run" target="_blank" rel="noopener">firat.run</a></footer>
 </main>
 
 {#if message}
@@ -229,9 +231,13 @@
 
 <style>
   .shelf {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     max-width: 960px;
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 48px);
+    padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 20px);
   }
   header {
     display: flex;
@@ -282,14 +288,22 @@
     color: var(--muted);
     background: color-mix(in srgb, var(--surface) 55%, transparent);
     box-shadow: inset 0 2px 14px -6px rgb(0 0 0 / 0.25), 0 12px 32px -20px rgb(0 0 0 / 0.45);
-    transition: border-color 0.15s, color 0.15s, transform 0.15s;
   }
   .add-tile strong { margin-top: 10px; font: 600 1.15rem/1.25 var(--serif); }
   .add-tile:hover .slot, .add-tile:focus-visible .slot { border-color: var(--accent); color: var(--accent); }
-  .add-tile:active .slot { transform: scale(0.98); }
   .add-tile:disabled { opacity: 0.6; }
   .hint { max-width: 34rem; margin-top: 36px; color: var(--muted); line-height: 1.6; }
   .hint a { color: var(--accent); }
+  /* A quiet signature at the very bottom of the shelf. */
+  .credit { margin-top: auto; padding-top: 56px; text-align: left; }
+  .credit a {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    opacity: 0.4;
+    text-decoration: none;
+  }
+  .credit a:hover, .credit a:focus-visible { opacity: 1; }
   .toast {
     position: fixed;
     left: 50%;
@@ -318,9 +332,7 @@
     background: var(--bg);
     max-width: 560px;
     margin: 0 auto;
-    animation: up 0.2s ease-out;
   }
-  @keyframes up { from { transform: translateY(30%); opacity: 0; } }
   .grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 4px auto 8px; }
   .actions-title { font: 500 1.2rem var(--serif); margin: 8px 8px 12px; }
   .action {

@@ -12,7 +12,6 @@
   --line-strong: #b9ab98;
   --mark: rgb(232 180 90 / 0.38);
   --mark-strong: #d29a45;
-  --speak: rgb(122 69 32 / 0.1);
 }
 [data-theme='light'] {
   --bg: #ffffff;
@@ -26,7 +25,6 @@
   --line-strong: #bdb3aa;
   --mark: rgb(240 190 90 / 0.4);
   --mark-strong: #d29a45;
-  --speak: rgb(122 69 32 / 0.08);
 }
 [data-theme='sepia'] {
   --bg: #eee4cd;
@@ -40,7 +38,6 @@
   --line-strong: #ae9b77;
   --mark: rgb(214 150 60 / 0.35);
   --mark-strong: #c08236;
-  --speak: rgb(122 74 28 / 0.12);
 }
 [data-theme='dark'] {
   --bg: #251a17;
@@ -54,7 +51,6 @@
   --line-strong: #6e574b;
   --mark: rgb(226 166 111 / 0.3);
   --mark-strong: #e2a66f;
-  --speak: rgb(226 166 111 / 0.14);
 }
 [data-theme='black'] {
   --bg: #000000;
@@ -68,7 +64,6 @@
   --line-strong: #514740;
   --mark: rgb(217 156 99 / 0.3);
   --mark-strong: #d99c63;
-  --speak: rgb(217 156 99 / 0.14);
 }
 
 :root {
@@ -170,11 +165,6 @@ html.warm-screen body::after {
 .prose td, .prose th { border: 1px solid var(--line); padding: 0.3em 0.6em; }
 .prose sup, .prose sub { line-height: 0; }
 .prose mark.hl { background: var(--mark); color: inherit; border-radius: 2px; cursor: pointer; }
-.prose .speaking {
-  background: var(--speak);
-  border-radius: 6px;
-  box-shadow: 0 0 0 0.35em var(--speak);
-}
 .prose .flash { animation: flash 1.8s ease-out; border-radius: 6px; }
 @keyframes flash {
   0%, 30% { background: var(--mark); box-shadow: 0 0 0 0.35em var(--mark); }

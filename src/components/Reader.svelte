@@ -11,7 +11,6 @@
   import * as store from '../lib/db'
   import { describeRange, paintHighlight, unpaintHighlight } from '../lib/highlights'
   import { settings } from '../lib/settings.svelte'
-  import { speaker, ttsSupported, type SpeakHost } from '../lib/tts.svelte'
   import type { BookMeta, Chapter, Highlight } from '../lib/types'
   import Appearance from './Appearance.svelte'
   import BookFront from './BookFront.svelte'
@@ -88,7 +87,6 @@
 
   onDestroy(() => {
     saveNow()
-    speaker.stop()
     for (const url of assetUrls.values()) URL.revokeObjectURL(url)
     document.title = 'Paperback'
   })
@@ -100,7 +98,6 @@
     tool = null
     await tick()
     if (!bodyEl || !articleEl) return
-    speaker.detach()
     bodyEl.innerHTML = chapters[i].html
     hydrate()
     await waitForImages()
@@ -110,9 +107,8 @@
     update()
   }
 
-  /** Navigation chosen by the reader (not by read-aloud). */
+  /** Navigation chosen by the reader. */
   function goTo(i: number, target: Target = {}) {
-    if (speaker.active) speaker.stop()
     sheet = null
     return openChapter(i, target)
   }
@@ -151,7 +147,7 @@
       let p = 0
       if (el) p = pageOf(el)
       else if (target.end) p = pageCount - 1
-      setPage(p, false)
+      setPage(p)
     } else {
       let y = 0
       if (el) y = el.getBoundingClientRect().top + scrollY - 24
@@ -193,10 +189,10 @@
     return Math.min(pageCount - 1, Math.max(0, Math.floor((x + 2) / pageW)))
   }
 
-  function setPage(p: number, smooth = true) {
+  function setPage(p: number) {
     page = Math.min(Math.max(0, p), pageCount - 1)
-    articleEl!.scrollTo({ left: page * pageW, behavior: smooth ? 'smooth' : 'instant' })
-    if (!smooth) update()
+    articleEl!.scrollTo({ left: page * pageW, behavior: 'instant' })
+    update()
   }
 
   function nextPage() {
@@ -255,12 +251,18 @@
       const r = bodyEl.getBoundingClientRect()
       const scrollable = r.height - innerHeight * 0.75
       chapterPct = scrollable <= 0 ? (r.top < innerHeight ? 1 : 0) : Math.min(1, Math.max(0, -r.top / scrollable))
+      // Controls get out of the way once you scroll into the text and stay away
+      // (no popping back on small upward scrolls); a tap or the top of the page
+      // brings them back.
       const y = scrollY
-      if (y > lastY + 12 && y > 160) chromeHidden = true
-      else if (y < lastY - 12) chromeHidden = false
+      if (y <= 80) chromeHidden = false
+      else if (y > lastY) chromeHidden = true
       lastY = y
     }
-    currentBlock = firstVisibleBlock()?.dataset.b ?? null
+    // At the very start of a chapter, remember "the start" rather than its first
+    // paragraph, so re-layouts don't skip the opening page (title and cover).
+    const atStart = paged ? page === 0 : scrollY < 4
+    currentBlock = atStart ? null : (firstVisibleBlock()?.dataset.b ?? null)
     scheduleSave()
   }
 
@@ -333,7 +335,11 @@
       swiped = false
       return
     }
-    if (!paged || hasSelection()) return
+    if (hasSelection()) return
+    if (!paged) {
+      chromeHidden = !chromeHidden
+      return
+    }
     const x = e.clientX / innerWidth
     if (x > 0.68) nextPage()
     else if (x < 0.32) prevPage()
@@ -412,52 +418,6 @@
     await store.deleteHighlight(id)
   }
 
-  function listenFromSelection() {
-    const sel = getSelection()
-    const node = sel?.rangeCount ? sel.getRangeAt(0).startContainer : null
-    const el = (node?.nodeType === 1 ? (node as Element) : node?.parentElement)?.closest<HTMLElement>('[data-b]')
-    sel?.removeAllRanges()
-    tool = null
-    speaker.start(host, el ? blocks.indexOf(el) : 0)
-  }
-
-  // ---------------------------------------------------------------- listening
-  const host: SpeakHost = {
-    blocks: () => blocks,
-    nextChapter: async () => {
-      if (chapter >= chapters.length - 1) return false
-      await openChapter(chapter + 1)
-      return true
-    },
-    reveal(el) {
-      if (paged) {
-        const p = pageOf(el)
-        if (p !== page) setPage(p)
-      } else {
-        const r = el.getBoundingClientRect()
-        if (r.top < 70 || r.bottom > innerHeight - 150) {
-          window.scrollTo({ top: scrollY + r.top - innerHeight * 0.22, behavior: 'smooth' })
-        }
-      }
-    },
-    get lang() {
-      return meta?.language ?? 'en'
-    },
-  }
-
-  function listen() {
-    if (!ttsSupported) return alert('This browser can’t read aloud.')
-    if (speaker.active) return speaker.toggle()
-    const el = blockEl(currentBlock)
-    const atFront = chapter === 0 && !paged && scrollY < innerHeight * 0.5
-    speaker.start(host, el && !atFront ? blocks.indexOf(el) : 0)
-  }
-
-  function listenFromStart() {
-    sheet = null
-    if (chapter !== 0) goTo(0).then(() => speaker.start(host, 0))
-    else speaker.start(host, 0)
-  }
 </script>
 
 <svelte:window onscroll={onScroll} onresize={onResize} onkeydown={onKey} />
@@ -481,7 +441,7 @@
       onscroll={() => paged && update()}
     >
       {#if chapter === 0}
-        <BookFront {meta} {coverUrl} {paged} onlisten={listenFromStart} ontoc={() => (sheet = 'toc')} />
+        <BookFront {meta} {coverUrl} {paged} ontoc={() => (sheet = 'toc')} />
       {/if}
       <div class="chapter-head" class:with-title={!current.heading}>
         <span class="count">{chapter + 1} / {chapters.length}</span>
@@ -509,19 +469,6 @@
     </div>
 
     <footer class="bar" class:hidden={paged && chromeHidden}>
-      {#if speaker.active}
-        <div class="player">
-          <button aria-label="Previous paragraph" onclick={() => speaker.prev()}><Icon name="prev" size={20} /></button>
-          <button class="play" aria-label={speaker.playing ? 'Pause' : 'Play'} onclick={() => speaker.toggle()}>
-            <Icon name={speaker.playing ? 'pause' : 'play'} size={22} stroke={2.4} />
-          </button>
-          <button aria-label="Next paragraph" onclick={() => speaker.next()}><Icon name="next" size={20} /></button>
-          <button class="speed" aria-label="Playback speed" onclick={() => { settings.rate = settings.rate >= 2 ? 0.75 : Math.round((settings.rate + 0.25) * 4) / 4; speaker.restart() }}>
-            {settings.rate}×
-          </button>
-          <button aria-label="Stop listening" onclick={() => speaker.stop()}><Icon name="close" size={20} /></button>
-        </div>
-      {/if}
       <div class="info">
         <button class="where" onclick={() => (sheet = 'toc')}>
           <span class="t">{current.title}</span>
@@ -533,9 +480,6 @@
             {/if}
           </span>
         </button>
-        {#if !speaker.active}
-          <button class="listen" aria-label="Listen" onclick={listen}><Icon name="headphones" size={26} /></button>
-        {/if}
       </div>
       <div class="track"><div class="fill" style="width:{chapterPct * 100}%"></div></div>
     </footer>
@@ -544,7 +488,6 @@
       <div class="tool" style="left:{tool.x}px;top:{tool.y}px">
         {#if tool.mode === 'new'}
           <button onclick={saveHighlight}><Icon name="highlight" size={18} /> Highlight</button>
-          {#if ttsSupported}<button onclick={listenFromSelection}><Icon name="headphones" size={18} /> Listen</button>{/if}
         {:else}
           <button onclick={() => removeHighlight(tool!.id!)}><Icon name="trash" size={18} /> Remove highlight</button>
         {/if}
@@ -641,6 +584,8 @@
     box-sizing: border-box;
     padding-top: calc(env(safe-area-inset-top) + 28px);
     padding-bottom: 12px;
+    /* Height of one page's text area; the book's opening page sizes its cover from it. */
+    --page-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 116px);
     column-fill: auto;
     overflow: hidden;
     touch-action: pan-y pinch-zoom;
@@ -664,9 +609,8 @@
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--line);
     box-shadow: 0 6px 20px -12px rgb(0 0 0 / 0.35);
-    transition: transform 0.25s ease, opacity 0.25s ease;
   }
-  .pill.hidden { transform: translateY(-130%); opacity: 0; pointer-events: none; }
+  .pill.hidden { visibility: hidden; }
   .pill button, .pill .back {
     width: 48px;
     height: 48px;
@@ -691,9 +635,8 @@
     -webkit-backdrop-filter: blur(10px);
     border-top: 1px solid var(--line);
     padding: 0 18px calc(env(safe-area-inset-bottom) + 10px);
-    transition: transform 0.25s ease;
   }
-  .bar.hidden { transform: translateY(105%); }
+  .bar.hidden { visibility: hidden; }
   .info { display: flex; align-items: center; gap: 12px; }
   .where {
     flex: 1;
@@ -712,32 +655,8 @@
     text-overflow: ellipsis;
   }
   .where .s { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .listen {
-    border: 0;
-    background: none;
-    color: var(--accent);
-    padding: 8px;
-  }
   .track { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-  .fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.2s; }
-  .player {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 0 2px;
-  }
-  .player button {
-    min-width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--fg);
-  }
-  .player .play { width: 54px; height: 54px; background: var(--accent); color: var(--accent-fg); }
-  .player .speed { font-variant-numeric: tabular-nums; padding: 0 10px; border: 1.5px solid var(--line); height: 36px; }
+  .fill { height: 100%; background: var(--accent); border-radius: 2px; }
 
   /* ---- selection toolbar ---- */
   .tool {
@@ -779,9 +698,7 @@
     border-radius: 24px 24px 0 0;
     background: var(--bg);
     box-shadow: 0 -10px 40px -20px rgb(0 0 0 / 0.5);
-    animation: up 0.22s ease-out;
   }
-  @keyframes up { from { transform: translateY(30%); opacity: 0; } }
   .grip {
     display: block;
     width: 72px;
