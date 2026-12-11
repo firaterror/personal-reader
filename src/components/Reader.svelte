@@ -15,6 +15,8 @@
   import Appearance from './Appearance.svelte'
   import BookFront from './BookFront.svelte'
   import ControlsSheet from './ControlsSheet.svelte'
+  import ShareSheet from './ShareSheet.svelte'
+  import type { Design } from '../lib/sharecard'
   import Icon from './Icon.svelte'
   import TocSheet from './TocSheet.svelte'
 
@@ -50,6 +52,7 @@
   let bodyEl = $state<HTMLElement>()
   let sheet = $state<null | 'toc' | 'controls' | 'appearance'>(null)
   let chromeHidden = $state(false)
+  let sharing = $state<null | { design: Design; quote?: string }>(null)
   let tool = $state<null | { x: number; y: number; mode: 'new' | 'existing'; id?: string }>(null)
 
   const paged = $derived(settings.mode === 'tap')
@@ -419,6 +422,11 @@
     await store.putHighlight(h)
   }
 
+  function shareQuote(text: string) {
+    tool = null
+    if (text.trim()) sharing = { design: 'quote', quote: text }
+  }
+
   async function removeHighlight(id: string) {
     tool = null
     highlights = highlights.filter((h) => h.id !== id)
@@ -496,8 +504,10 @@
       <div class="tool" style="left:{tool.x}px;top:{tool.y}px">
         {#if tool.mode === 'new'}
           <button onclick={saveHighlight}><Icon name="highlight" size={18} /> Highlight</button>
+          <button onclick={() => shareQuote(getSelection()?.toString() ?? '')}><Icon name="share" size={18} /> Share</button>
         {:else}
-          <button onclick={() => removeHighlight(tool!.id!)}><Icon name="trash" size={18} /> Remove highlight</button>
+          <button onclick={() => shareQuote(highlights.find((h) => h.id === tool!.id)?.text ?? '')}><Icon name="share" size={18} /> Share</button>
+          <button onclick={() => removeHighlight(tool!.id!)}><Icon name="trash" size={18} /> Remove</button>
         {/if}
       </div>
     {/if}
@@ -513,8 +523,20 @@
         onclose={() => (sheet = null)}
         onjump={(i, block) => goTo(i, { block, flash: true })}
         onremove={removeHighlight}
+        onshare={() => ((sheet = null), (sharing = { design: 'cover' }))}
       />
-    {:else if sheet === 'appearance'}
+    {/if}
+
+    {#if sharing}
+      <ShareSheet
+        {meta}
+        progress={{ chapter, percent: bookPct }}
+        quote={sharing.quote}
+        design={sharing.design}
+        onclose={() => (sharing = null)}
+      />
+    {/if}
+    {#if sheet === 'appearance'}
       <div class="scrim" onclick={() => (sheet = null)} aria-hidden="true"></div>
       <div class="drawer" role="dialog" aria-label="Appearance">
         <button class="grip" aria-label="Close appearance" onclick={() => (sheet = null)}></button>

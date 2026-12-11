@@ -9,6 +9,7 @@
   import type { BookMeta, Progress } from '../lib/types'
   import Cover from './Cover.svelte'
   import Icon from './Icon.svelte'
+  import ShareSheet from './ShareSheet.svelte'
 
   let books = $state.raw<BookMeta[]>([])
   let progress = $state.raw<Record<string, Progress>>({})
@@ -18,6 +19,7 @@
   let message = $state<{ text: string; error?: boolean } | null>(null)
   let menu = $state(false)
   let bookMenu = $state<BookMeta | null>(null)
+  let sharing = $state<BookMeta | null>(null)
   let persisted = $state<boolean | null>(null)
   let fileInput: HTMLInputElement
   let backupInput: HTMLInputElement
@@ -212,6 +214,7 @@
       {@const b = bookMenu}
       <p class="actions-title">{b.title}</p>
       <a class="action" href="#/read/{b.id}"><Icon name="book" /> Open</a>
+      <button class="action" onclick={() => ((sharing = b), (bookMenu = null))}><Icon name="share" /> Share</button>
       <button class="action" onclick={() => downloadOriginal(b)}><Icon name="download" /> Save the original file</button>
       {#if !b.featured}
         <button class="action danger" onclick={() => remove(b)}><Icon name="trash" /> Remove from this device</button>
@@ -227,6 +230,10 @@
       </p>
     {/if}
   </div>
+{/if}
+
+{#if sharing}
+  <ShareSheet meta={sharing} progress={progress[sharing.id] ?? null} onclose={() => (sharing = null)} />
 {/if}
 
 <style>

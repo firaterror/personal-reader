@@ -13,6 +13,7 @@
     highlights,
     onjump,
     onremove,
+    onshare,
     onclose,
   }: {
     meta: BookMeta
@@ -21,6 +22,7 @@
     highlights: Highlight[]
     onjump: (chapter: number, block: string) => void
     onremove: (id: string) => void
+    onshare: () => void
     onclose: () => void
   } = $props()
 
@@ -87,6 +89,7 @@
       Saved passages {#if highlights.length}<span class="count">{highlights.length}</span>{/if}
       <Icon name="chevronRight" />
     </button>
+    <button class="row" onclick={onshare}>Share this book <Icon name="share" size={20} /></button>
 
     <hr />
     <h3>Reading</h3>

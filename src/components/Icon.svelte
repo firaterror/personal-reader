@@ -15,6 +15,7 @@
     upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
     highlight: 'M14 4l6 6-9 9H5v-6zM12 6l6 6',
     book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
+    share: 'M12 15V4M8 8l4-4 4 4M6 12v8h12v-8',
     list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   } as const
 
