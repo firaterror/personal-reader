@@ -142,12 +142,11 @@ function drawQuoteCard(ctx: Ctx, d: CardData) {
   const text = d.quote.length > 600 ? d.quote.slice(0, 600).replace(/\s+\S*$/, '') + '…' : d.quote
   let size = 92
   let lines: string[] = []
-  for (; size >= 44; size -= 4) {
+  for (; ; size -= 4) {
     ctx.font = `italic 400 ${size}px ${SERIF}`
     lines = wrap(ctx, text, 840)
-    if (lines.length * size * 1.28 <= bottom - top) break
+    if (lines.length * size * 1.28 <= bottom - top || size <= 44) break
   }
-  size = Math.max(size, 44)
   const lh = size * 1.28
   const max = Math.floor((bottom - top) / lh)
   if (lines.length > max) lines = ellipsize(ctx, lines, max, 840)

@@ -53,7 +53,10 @@
   let sheet = $state<null | 'toc' | 'controls' | 'appearance'>(null)
   let chromeHidden = $state(false)
   let sharing = $state<null | { design: Design; quote?: string }>(null)
-  let tool = $state<null | { x: number; y: number; mode: 'new' | 'existing'; id?: string }>(null)
+  // For a new selection, the text and range are kept here when the toolbar
+  // appears: on phones, tapping a toolbar button can clear the selection
+  // before its click handler runs.
+  let tool = $state.raw<null | { x: number; y: number; mode: 'new' | 'existing'; id?: string; range?: Range; text?: string }>(null)
 
   const paged = $derived(settings.mode === 'tap')
   const current = $derived(chapters[chapter])
@@ -400,7 +403,7 @@
       }
       const range = sel.getRangeAt(0)
       if (!bodyEl.contains(range.commonAncestorContainer) || !range.toString().trim()) return
-      tool = { mode: 'new', ...toolPosition(range.getBoundingClientRect()) }
+      tool = { mode: 'new', range: range.cloneRange(), text: range.toString(), ...toolPosition(range.getBoundingClientRect()) }
     }, 250)
   }
 
@@ -408,15 +411,16 @@
 
   async function saveHighlight() {
     const sel = getSelection()
-    if (!sel?.rangeCount) return
-    const d = describeRange(sel.getRangeAt(0))
+    const range = tool?.range ?? (sel?.rangeCount ? sel.getRangeAt(0) : null)
     tool = null
+    if (!range) return
+    const d = describeRange(range)
     if (!d) return
     const h: Highlight = {
       id: newId(), bookId, chapter, startBlock: d.start.block, endBlock: d.end.block,
       start: d.start.offset, end: d.end.offset, text: d.text, createdAt: Date.now(),
     }
-    sel.removeAllRanges()
+    sel?.removeAllRanges()
     paintHighlight(blocks, h)
     highlights = [...highlights, h]
     await store.putHighlight(h)
@@ -424,6 +428,8 @@
 
   function shareQuote(text: string) {
     tool = null
+    // Drop the selection, so the phone's own selection handles and menu don't sit over the share screen.
+    getSelection()?.removeAllRanges()
     if (text.trim()) sharing = { design: 'quote', quote: text }
   }
 
@@ -501,10 +507,11 @@
     </footer>
 
     {#if tool}
-      <div class="tool" style="left:{tool.x}px;top:{tool.y}px">
+      <!-- Keep the text selected while a button is pressed. -->
+      <div class="tool" style="left:{tool.x}px;top:{tool.y}px" role="toolbar" tabindex="-1" onpointerdown={(e) => e.preventDefault()} onmousedown={(e) => e.preventDefault()}>
         {#if tool.mode === 'new'}
           <button onclick={saveHighlight}><Icon name="highlight" size={18} /> Highlight</button>
-          <button onclick={() => shareQuote(getSelection()?.toString() ?? '')}><Icon name="share" size={18} /> Share</button>
+          <button onclick={() => shareQuote(tool!.text ?? getSelection()?.toString() ?? '')}><Icon name="share" size={18} /> Share</button>
         {:else}
           <button onclick={() => shareQuote(highlights.find((h) => h.id === tool!.id)?.text ?? '')}><Icon name="share" size={18} /> Share</button>
           <button onclick={() => removeHighlight(tool!.id!)}><Icon name="trash" size={18} /> Remove</button>
